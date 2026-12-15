@@ -1,0 +1,57 @@
+# Zinnia Edge Console 2.0.0, as deployed from Torizon Cloud.
+name: zinnia-edge-console
+
+services:
+  console:
+    image: samnite/zinnia-edge-console:2.0.0@sha256:dfa9df204048df68296f27fbd36f463b4142db97c43813a9618e12a3b19da7ec
+    restart: unless-stopped
+    # Host networking lets the console report the state of the gateway's own interfaces.
+    network_mode: host
+    environment:
+      HARDWARE: zinnia
+      PORT: "8080"
+      OS_RELEASE: /host/os-release
+      PUMP_HOST: 127.0.0.1
+      PUMP_PORT: "5020"
+      VISION_URL: http://127.0.0.1:8081
+    # Torizon OS groups that own the LED and GPIO device nodes.
+    group_add:
+      - "44" # video
+      - "49" # gpio
+    devices:
+      - /dev/gpiochip0
+      - /dev/gpiochip1
+      - /dev/gpiochip2
+      - /dev/gpiochip3
+      - /dev/gpiochip4
+    volumes:
+      - /sys/devices/platform/leds:/sys/devices/platform/leds
+      - /etc/os-release:/host/os-release:ro
+    depends_on:
+      - field-sim
+      - vision
+
+  field-sim:
+    image: samnite/zinnia-field-sim:2.0.0@sha256:6c08cbb85ed0f5558e5541aa426ea83c9b9ce8fe0461761f584a543cac2cc013
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5020:5020"
+
+  vision:
+    image: samnite/zinnia-vision:2.0.0@sha256:d6d1ad223c74ffe7ad4d887cbcd4927a3869a9cec4fb63b88ea68491cd9565e5
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      # NXP's NPU libraries in the base image are under the NXP EULA.
+      ACCEPT_FSL_EULA: "1"
+    # A USB camera gets a different /dev/video number depending on what else is
+    # plugged in, so allow all V4L2 nodes (char major 81) and let the service
+    # find the camera. Major 199 is the NPU driver (/dev/galcore).
+    device_cgroup_rules:
+      - "c 81:* rw"
+      - "c 199:* rw"
+    volumes:
+      - /dev:/dev
+    group_add:
+      - "44" # video

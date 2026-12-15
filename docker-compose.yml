@@ -3,12 +3,12 @@ name: zinnia-edge-console
 
 services:
   console:
-    image: ${REGISTRY:-samnite}/zinnia-edge-console:${TAG:-1.0.0}
+    image: ${REGISTRY:-samnite}/zinnia-edge-console:${TAG:-2.0.0}
     build:
       context: .
       dockerfile: console/Dockerfile
       args:
-        APP_VERSION: ${TAG:-1.0.0}
+        APP_VERSION: ${TAG:-2.0.0}
     restart: unless-stopped
     # Host networking lets the console report the state of the gateway's own interfaces.
     network_mode: host
@@ -18,6 +18,7 @@ services:
       OS_RELEASE: /host/os-release
       PUMP_HOST: 127.0.0.1
       PUMP_PORT: "5020"
+      VISION_URL: http://127.0.0.1:8081
     # Torizon OS groups that own the LED and GPIO device nodes.
     group_add:
       - "44" # video
@@ -33,12 +34,35 @@ services:
       - /etc/os-release:/host/os-release:ro
     depends_on:
       - field-sim
+      - vision
 
   field-sim:
-    image: ${REGISTRY:-samnite}/zinnia-field-sim:${TAG:-1.0.0}
+    image: ${REGISTRY:-samnite}/zinnia-field-sim:${TAG:-2.0.0}
     build:
       context: .
       dockerfile: field-sim/Dockerfile
     restart: unless-stopped
     ports:
       - "127.0.0.1:5020:5020"
+
+  vision:
+    image: ${REGISTRY:-samnite}/zinnia-vision:${TAG:-2.0.0}
+    build:
+      context: .
+      dockerfile: vision/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      # NXP's NPU libraries in the base image are under the NXP EULA.
+      ACCEPT_FSL_EULA: "1"
+    # A USB camera gets a different /dev/video number depending on what else is
+    # plugged in, so allow all V4L2 nodes (char major 81) and let the service
+    # find the camera. Major 199 is the NPU driver (/dev/galcore).
+    device_cgroup_rules:
+      - "c 81:* rw"
+      - "c 199:* rw"
+    volumes:
+      - /dev:/dev
+    group_add:
+      - "44" # video

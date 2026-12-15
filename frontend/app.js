@@ -148,7 +148,7 @@ function renderFrontPanel(s) {
   const link = (name) => s.links.find((l) => l.name === name)?.up ?? false;
   $("#eth1").classList.toggle("up", link("ETH1"));
   $("#eth2").classList.toggle("up", link("ETH2"));
-  $("#usb-cam").classList.toggle("on", Boolean(s.vision));
+  $("#usb-cam").classList.toggle("on", Boolean(s.vision?.online));
 }
 
 function renderHealth(s) {
@@ -214,38 +214,25 @@ function renderFieldIo(s) {
 }
 
 function renderVision(s) {
-  document.body.dataset.version = s.vision ? "2" : "1";
-  if (!s.vision) return;
   const v = s.vision;
+  document.body.dataset.version = v ? "2" : "1";
+  if (!v) return;
   $("#v-count").textContent = v.people;
   $("#v-ms").innerHTML = `${formatNumber(v.inferenceMs, 0)}<small> ms</small>`;
   $("#v-fps").innerHTML = `${formatNumber(v.fps, 0)}<small> fps</small>`;
-  $("#accel-tag").textContent = v.accelerator;
+  $("#accel-tag").textContent = v.accelerator ?? "";
+  $("#video-source").textContent = v.recorded ? "Recorded Clip" : "Live Camera";
+
+  const feed = $("#feed");
+  const streaming = v.online && v.stream;
+  if (streaming && !feed.hasAttribute("src")) feed.src = v.stream;
+  else if (!streaming) feed.removeAttribute("src");
+  feed.parentElement.classList.toggle("offline", !streaming);
+
   const badge = $("#feed-badge");
   badge.textContent = v.people ? "Person in Zone" : "Zone Clear";
   badge.classList.toggle("alert", v.people > 0);
   $("#card-vision").classList.toggle("alarm", v.people > 0);
-  drawFeed(v);
-}
-
-// Placeholder scene until the camera stream is wired in.
-function drawFeed(v) {
-  const canvas = $("#feed");
-  const g = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height;
-  g.fillStyle = "#1b232d"; g.fillRect(0, 0, W, H);
-  g.fillStyle = "#141a22"; g.fillRect(0, H * 0.72, W, H * 0.28);
-  for (const box of v.boxes) {
-    const x = box.x * W, y = box.y * H, w = box.w * W, h = box.h * H;
-    g.fillStyle = "#55606e";
-    g.beginPath(); g.arc(x + w / 2, y + h * 0.14, w * 0.2, 0, 2 * Math.PI); g.fill();
-    g.fillRect(x + w * 0.2, y + h * 0.27, w * 0.6, h * 0.7);
-    g.strokeStyle = "#ffc107"; g.lineWidth = 3; g.strokeRect(x, y, w, h);
-    const text = `${box.label} ${(box.score * 100).toFixed(0)}%`;
-    g.font = "600 14px Inter, sans-serif";
-    g.fillStyle = "#ffc107"; g.fillRect(x - 1.5, y - 22, g.measureText(text).width + 12, 22);
-    g.fillStyle = "#00172e"; g.fillText(text, x + 5, y - 6);
-  }
 }
 
 function renderEvents(s) {

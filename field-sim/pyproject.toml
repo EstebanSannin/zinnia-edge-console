@@ -1,6 +1,6 @@
 [project]
 name = "field-sim"
-version = "1.0.0"
+version = "2.0.0"
 description = "Simulated pump station exposed over Modbus TCP"
 requires-python = ">=3.12"
 license = "MIT"

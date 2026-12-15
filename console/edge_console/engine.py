@@ -1,4 +1,4 @@
-"""Polls the hardware and the pump station, applies the alarm rule, keeps the UI state."""
+"""Polls the gateway, the pump station and the camera, applies the alarm rule, keeps UI state."""
 
 from collections import deque
 from dataclasses import dataclass
@@ -18,6 +18,7 @@ from .hardware.dio import CHANNELS, DigitalIo, Mode
 from .hardware.leds import Color, Leds
 from .hardware.system import SystemMonitor, SystemStatus
 from .machine import PumpReading, PumpStation
+from .vision import VisionReading, VisionSource
 
 ALARM_LED = 4
 ALARM_OUTPUT = 1
@@ -44,18 +45,21 @@ class Engine:
         dio: DigitalIo,
         system: SystemMonitor,
         pump: PumpStation,
+        vision: VisionSource | None = None,
     ) -> None:
         self._version = version
         self._leds = leds
         self._dio = dio
         self._system = system
         self._pump = pump
+        self._vision = vision
+        self._vision_reading: VisionReading | None = None
 
         self._status: SystemStatus = system.read()
         self._reading: PumpReading | None = None
         self._threshold_bar = DEFAULT_THRESHOLD_BAR
         self._alarm = False
-        # What the user chose for the alarm LED and output; shown while there is no alarm.
+        # What the user chose for the alarm LED and output; applied while nothing is wrong.
         self._idle_led_color = Color.OFF
         self._idle_output_closed = False
 
@@ -87,6 +91,25 @@ class Engine:
                 self._log("warn", "Modbus link to Pump Station 01 lost")
 
         self._evaluate_alarm()
+
+    async def poll_vision(self) -> bool:
+        """Fetch the camera status. Returns True when someone entered or left the view."""
+        if self._vision is None:
+            return False
+        before = self._people()
+        self._vision_reading = await self._vision.read()
+        after = self._people()
+        if before == after:
+            return False
+        if after > 0 and before == 0:
+            self._log("warn", "Person detected in zone")
+        elif after == 0:
+            self._log("ok", "Zone clear")
+        self._drive_alarm_outputs()
+        return True
+
+    def _people(self) -> int:
+        return self._vision_reading.people if self._vision_reading else 0
 
     async def handle(self, command: Command) -> None:
         """Apply a UI command. Raises ValueError when the hardware cannot do it."""
@@ -138,16 +161,28 @@ class Engine:
         self._drive_alarm_outputs()
 
     def _drive_alarm_outputs(self) -> None:
-        self._leds.set(ALARM_LED, Color.RED if self._alarm else self._idle_led_color)
+        danger = self._alarm or self._people() > 0
+        self._leds.set(ALARM_LED, Color.RED if danger else self._idle_led_color)
         if self._dio.mode(ALARM_OUTPUT) is Mode.OUTPUT:
-            self._dio.set_output(ALARM_OUTPUT, self._alarm or self._idle_output_closed)
+            self._dio.set_output(ALARM_OUTPUT, danger or self._idle_output_closed)
 
     def _log(self, level: str, text: str) -> None:
         self._events.appendleft(Event(datetime.now(UTC), level, text))
 
     def snapshot(self) -> dict[str, Any]:
         """Full UI state as JSON-ready data."""
-        status, reading = self._status, self._reading
+        status, reading, seen = self._status, self._reading, self._vision_reading
+        vision = None
+        if self._vision is not None:
+            vision = {
+                "online": seen is not None,
+                "stream": "/api/camera",
+                "people": seen.people if seen else 0,
+                "inferenceMs": seen.inference_ms if seen else None,
+                "fps": seen.fps if seen else None,
+                "accelerator": seen.accelerator if seen else None,
+                "recorded": seen.recorded if seen else False,
+            }
         return {
             "version": self._version,
             "device": status.hostname,
@@ -190,6 +225,7 @@ class Engine:
                 }
                 for channel in CHANNELS
             ],
+            "vision": vision,
             "events": [
                 {"time": event.time.isoformat(), "level": event.level, "text": event.text}
                 for event in self._events

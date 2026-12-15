@@ -16,6 +16,7 @@ def make_client(tmp_path: Path) -> TestClient:
         pump_host="127.0.0.1",
         pump_port=1,  # nothing listens here: the pump shows as offline
         pump_simulated=True,
+        vision_url=None,
     )
     return TestClient(create_app(settings))
 
@@ -26,6 +27,11 @@ def test_state_endpoint_returns_a_snapshot(tmp_path: Path) -> None:
     assert state["version"] == "1.0.0"
     assert state["leds"]["2"] == "green"
     assert [channel["id"] for channel in state["dio"]] == [1, 2, 3]
+
+
+def test_camera_endpoint_is_absent_without_a_camera_service(tmp_path: Path) -> None:
+    with make_client(tmp_path) as client:
+        assert client.get("/api/camera").status_code == 404
 
 
 def test_websocket_applies_commands_and_rejects_bad_ones(tmp_path: Path) -> None:

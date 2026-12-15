@@ -16,6 +16,7 @@ class Settings:
     pump_host: str
     pump_port: int
     pump_simulated: bool
+    vision_url: str | None
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -29,4 +30,5 @@ class Settings:
             pump_host=env.get("PUMP_HOST", "127.0.0.1"),
             pump_port=int(env.get("PUMP_PORT", "5020")),
             pump_simulated=env.get("PUMP_SIMULATED", "true").lower() == "true",
+            vision_url=env.get("VISION_URL") or None,
         )

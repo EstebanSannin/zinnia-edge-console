@@ -1,6 +1,7 @@
 # Runs the console on any machine with mocked gateway hardware.
 #   docker compose -f docker-compose.dev.yml up --build
 # Then open http://localhost:8080
+# The camera service is left out: it needs a V4L2 camera.
 name: zinnia-edge-console-dev
 
 services:

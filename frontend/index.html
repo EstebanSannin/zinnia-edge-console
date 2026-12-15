@@ -124,12 +124,15 @@
     <div class="card-head">
       <div><span class="eyebrow">Edge AI · USB Camera</span><h2>Vision Safety Zone</h2></div>
       <div class="head-right">
-        <span class="tag new">New in v2</span>
-        <span class="tag accel" id="accel-tag">NPU</span>
+        <span class="tag" id="video-source">Live Camera</span>
+        <span class="tag accel" id="accel-tag"></span>
       </div>
     </div>
     <div class="vision">
-      <div class="feed"><canvas id="feed" width="640" height="360"></canvas><span class="feed-badge" id="feed-badge">Zone Clear</span></div>
+      <div class="feed">
+        <img id="feed" alt="Camera view with a box around each detected person">
+        <span class="feed-badge" id="feed-badge">Zone Clear</span>
+      </div>
       <div class="vision-side">
         <div class="kpi"><span>People in Zone</span><b id="v-count">0</b></div>
         <div class="kpi"><span>Inference</span><b id="v-ms">--<small> ms</small></b></div>
@@ -158,6 +161,7 @@
 <div class="proto" id="mock-bar" hidden>
   <span>Mock data</span>
   <button data-mock-version="1" class="on">v1</button><button data-mock-version="2">v2</button>
+  <button id="mock-person">Person walks in</button>
 </div>
 
 <script type="module" src="app.js"></script>

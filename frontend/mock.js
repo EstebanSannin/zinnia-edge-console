@@ -11,9 +11,9 @@ export function mockSource() {
 
   let version = 1;
   let surge = 0;
-  let tick = 0;
   let idleLed4 = "off";
   let idleOutput1 = false;
+  let personSteps = 0;
   let onState = () => {};
 
   const s = {
@@ -48,7 +48,6 @@ export function mockSource() {
   log("ok", "Modbus link to Pump Station 01 established");
 
   function step() {
-    tick++;
     s.uptime = 3600 + Math.floor((Date.now() - started) / 1000);
     s.temp += noise(0.08) + (34.2 - s.temp) * 0.05;
     push(s.tempTrend, s.temp);
@@ -72,13 +71,13 @@ export function mockSource() {
     }
 
     if (version === 2) {
-      // Someone crosses the camera view every 20 s.
-      const phase = tick % 20;
-      const present = phase >= 6 && phase <= 12;
+      // There is no video in mock mode; only the numbers and the alarm reaction.
+      const present = personSteps > 0;
+      if (present) personSteps--;
       const before = s.vision?.people ?? 0;
       s.vision = {
-        people: present ? 1 : 0, inferenceMs: 16 + noise(2), fps: 28 + noise(1.5), accelerator: "NPU",
-        boxes: present ? [{ x: 0.1 + (phase - 6) * 0.1, y: 0.2, w: 0.2, h: 0.72, label: "person", score: 0.9 + noise(0.04) }] : [],
+        online: true, stream: null, recorded: false, accelerator: "CPU",
+        people: present ? 1 : 0, inferenceMs: 54 + noise(3), fps: 12 + noise(1),
       };
       if (s.vision.people !== before) log(present ? "warn" : "ok", present ? "Person detected in zone" : "Zone clear");
     } else {
@@ -128,11 +127,12 @@ export function mockSource() {
     const bar = document.querySelector("#mock-bar");
     bar.hidden = false;
     bar.onclick = (event) => {
+      if (event.target.id === "mock-person") { personSteps = 6; step(); return; }
       const chosen = Number(event.target.dataset.mockVersion);
       if (!chosen) return;
       version = chosen;
       s.version = `${chosen}.0.0`;
-      bar.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === event.target));
+      bar.querySelectorAll("[data-mock-version]").forEach((b) => b.classList.toggle("on", b === event.target));
       log("ok", `Update installed: application v${s.version}`);
       step();
     };
