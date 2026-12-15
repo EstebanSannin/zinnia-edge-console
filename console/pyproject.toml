@@ -1,0 +1,49 @@
+[project]
+name = "edge-console"
+version = "1.0.0"
+description = "Web console for the Toradex Zinnia Gateway running Torizon OS"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "fastapi~=0.115",
+    "uvicorn[standard]~=0.32",
+    "psutil~=6.1",
+    # pymodbus 3.13+ replaces parts of the API on its way to 4.0.
+    "pymodbus~=3.12.0",
+]
+
+[project.optional-dependencies]
+# GPIO access needs Linux; the mock hardware runs anywhere.
+zinnia = ["gpiod~=2.2; sys_platform == 'linux'"]
+
+[project.scripts]
+edge-console = "edge_console.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "httpx>=0.27", "ruff>=0.8", "mypy>=1.13", "types-psutil"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+
+# Neither library is fully typed; gpiod is also absent on non-Linux hosts.
+[[tool.mypy.overrides]]
+module = ["gpiod.*", "pymodbus.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["edge_console.machine", "edge_console.hardware.dio_gpiod"]
+disallow_untyped_calls = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

@@ -1,0 +1,44 @@
+# Zinnia Gateway deployment. For a laptop, use docker-compose.dev.yml.
+name: zinnia-edge-console
+
+services:
+  console:
+    image: ${REGISTRY:-samnite}/zinnia-edge-console:${TAG:-1.0.0}
+    build:
+      context: .
+      dockerfile: console/Dockerfile
+      args:
+        APP_VERSION: ${TAG:-1.0.0}
+    restart: unless-stopped
+    # Host networking lets the console report the state of the gateway's own interfaces.
+    network_mode: host
+    environment:
+      HARDWARE: zinnia
+      PORT: "8080"
+      OS_RELEASE: /host/os-release
+      PUMP_HOST: 127.0.0.1
+      PUMP_PORT: "5020"
+    # Torizon OS groups that own the LED and GPIO device nodes.
+    group_add:
+      - "44" # video
+      - "49" # gpio
+    devices:
+      - /dev/gpiochip0
+      - /dev/gpiochip1
+      - /dev/gpiochip2
+      - /dev/gpiochip3
+      - /dev/gpiochip4
+    volumes:
+      - /sys/devices/platform/leds:/sys/devices/platform/leds
+      - /etc/os-release:/host/os-release:ro
+    depends_on:
+      - field-sim
+
+  field-sim:
+    image: ${REGISTRY:-samnite}/zinnia-field-sim:${TAG:-1.0.0}
+    build:
+      context: .
+      dockerfile: field-sim/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5020:5020"

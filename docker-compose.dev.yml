@@ -1,0 +1,23 @@
+# Runs the console on any machine with mocked gateway hardware.
+#   docker compose -f docker-compose.dev.yml up --build
+# Then open http://localhost:8080
+name: zinnia-edge-console-dev
+
+services:
+  console:
+    build:
+      context: .
+      dockerfile: console/Dockerfile
+    environment:
+      HARDWARE: mock
+      PORT: "8080"
+      PUMP_HOST: field-sim
+    ports:
+      - "8080:8080"
+    depends_on:
+      - field-sim
+
+  field-sim:
+    build:
+      context: .
+      dockerfile: field-sim/Dockerfile

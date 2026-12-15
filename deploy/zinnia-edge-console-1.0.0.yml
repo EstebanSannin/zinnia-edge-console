@@ -1,0 +1,36 @@
+# Zinnia Edge Console 1.0.0, as deployed from Torizon Cloud.
+name: zinnia-edge-console
+
+services:
+  console:
+    image: samnite/zinnia-edge-console:1.0.0@sha256:5fae866c3a30e13fb5c4dc16f0349396c4d9818843355ef9ba29c51b2fe5a664
+    restart: unless-stopped
+    # Host networking lets the console report the state of the gateway's own interfaces.
+    network_mode: host
+    environment:
+      HARDWARE: zinnia
+      PORT: "8080"
+      OS_RELEASE: /host/os-release
+      PUMP_HOST: 127.0.0.1
+      PUMP_PORT: "5020"
+    # Torizon OS groups that own the LED and GPIO device nodes.
+    group_add:
+      - "44" # video
+      - "49" # gpio
+    devices:
+      - /dev/gpiochip0
+      - /dev/gpiochip1
+      - /dev/gpiochip2
+      - /dev/gpiochip3
+      - /dev/gpiochip4
+    volumes:
+      - /sys/devices/platform/leds:/sys/devices/platform/leds
+      - /etc/os-release:/host/os-release:ro
+    depends_on:
+      - field-sim
+
+  field-sim:
+    image: samnite/zinnia-field-sim:1.0.0@sha256:c174f6592b54f4af153b9a28394c9e5b321901dfcf0bfd389cf97f43dc635273
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5020:5020"

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zinnia Edge Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-version="1">
+
+<header class="topbar">
+  <img class="logo" src="assets/torizon-logo.svg" alt="Torizon">
+  <div class="title">
+    <h1>Zinnia Edge Console</h1>
+    <span id="device-id" class="muted"></span>
+  </div>
+  <div class="spacer"></div>
+  <span class="pill" id="link-pill"><i class="dot"></i><span>Connecting</span></span>
+  <span class="pill" id="uptime-pill">Uptime 00:00:00</span>
+  <span class="pill version" id="version-pill">v1.0.0</span>
+</header>
+
+<main class="grid">
+
+  <!-- Gateway front panel -->
+  <section class="card span-7" id="card-gateway">
+    <div class="card-head">
+      <div><span class="eyebrow">Hardware</span><h2>Gateway Front Panel</h2></div>
+      <span class="tag live">Live</span>
+    </div>
+    <div class="panel-wrap">
+      <svg id="front-panel" viewBox="0 0 640 210" role="img" aria-label="Zinnia Gateway front panel">
+        <defs>
+          <linearGradient id="case" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2a3442"/><stop offset="1" stop-color="#141b25"/>
+          </linearGradient>
+          <filter id="glow" x="-150%" y="-150%" width="400%" height="400%">
+            <feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <g class="fins"></g>
+        <path d="M44 16 H596 L620 176 H20 Z" fill="url(#case)" stroke="#3b4757" stroke-width="1.5"/>
+        <circle cx="40" cy="160" r="5" class="screw"/><circle cx="600" cy="160" r="5" class="screw"/>
+
+        <g id="leds"></g>
+
+        <rect x="62" y="146" width="34" height="12" rx="6" class="port"/>
+        <text x="79" y="171" class="lbl">CONSOLE</text>
+
+        <g id="eth1" class="eth"><rect x="128" y="74" width="74" height="62" rx="4" class="port"/><rect x="146" y="88" width="38" height="34" rx="2" class="port-in"/><circle cx="138" cy="82" r="3" class="link"/><circle cx="192" cy="82" r="3" class="act"/><text x="165" y="152" class="lbl">ETH1</text></g>
+        <g id="eth2" class="eth"><rect x="214" y="74" width="74" height="62" rx="4" class="port"/><rect x="232" y="88" width="38" height="34" rx="2" class="port-in"/><circle cx="224" cy="82" r="3" class="link"/><circle cx="278" cy="82" r="3" class="act"/><text x="251" y="152" class="lbl">ETH2</text></g>
+
+        <g id="usb"><rect x="306" y="58" width="50" height="78" rx="4" class="port"/><rect x="313" y="66" width="36" height="28" rx="2" class="usb3"/><rect x="313" y="101" width="36" height="28" rx="2" class="usb3"/><text x="331" y="152" class="lbl">USB</text><circle id="usb-cam" cx="331" cy="80" r="3" class="link"/></g>
+
+        <g id="ants">
+          <circle cx="398" cy="72" r="13" class="ant"/><circle cx="398" cy="72" r="5" class="ant-in"/><text x="398" y="100" class="lbl">ANT1</text>
+          <circle cx="446" cy="72" r="13" class="ant"/><circle cx="446" cy="72" r="5" class="ant-in"/><text x="446" y="100" class="lbl">ANT2</text>
+          <circle cx="494" cy="72" r="13" class="ant-cap"/><text x="494" y="100" class="lbl">ANT3</text>
+        </g>
+        <rect x="382" y="120" width="34" height="12" rx="6" class="port"/><text x="399" y="148" class="lbl">DRP</text>
+        <circle cx="446" cy="126" r="4" class="port"/><text x="446" y="148" class="lbl">RST</text>
+        <circle cx="478" cy="126" r="4" class="port"/><text x="478" y="148" class="lbl">REC</text>
+      </svg>
+    </div>
+    <div class="led-controls" id="led-controls"></div>
+  </section>
+
+  <!-- Health -->
+  <section class="card span-5" id="card-health">
+    <div class="card-head">
+      <div><span class="eyebrow">System</span><h2>Gateway Health</h2></div>
+      <span class="tag live">Live</span>
+    </div>
+    <div class="health-top">
+      <div class="big-metric">
+        <span class="label">Board Temperature</span>
+        <span class="value"><b id="temp-val">--</b><small>°C</small></span>
+      </div>
+      <svg class="spark tall" id="temp-spark" viewBox="0 0 240 64" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="bars">
+      <div class="bar-row"><span>CPU</span><div class="bar"><i id="cpu-bar"></i></div><b id="cpu-val">--</b></div>
+      <div class="bar-row"><span>Memory</span><div class="bar"><i id="mem-bar"></i></div><b id="mem-val">--</b></div>
+      <div class="bar-row"><span>Storage</span><div class="bar"><i id="disk-bar"></i></div><b id="disk-val">--</b></div>
+    </div>
+    <ul class="net" id="net-list"></ul>
+  </section>
+
+  <!-- Machine -->
+  <section class="card span-7" id="card-machine">
+    <div class="card-head">
+      <div><span class="eyebrow">Field Device · Modbus</span><h2>Pump Station 01</h2></div>
+      <div class="head-right">
+        <span class="tag sim" id="machine-source">Simulated</span>
+        <span class="state" id="pump-state"><i class="dot"></i><span>Running</span></span>
+      </div>
+    </div>
+    <div class="tiles" id="machine-tiles"></div>
+    <div class="machine-controls">
+      <button class="btn" id="pump-btn">Stop Pump</button>
+      <button class="btn ghost" id="surge-btn">Simulate Surge</button>
+      <label class="slider">
+        <span>Pressure Alarm Threshold</span>
+        <input type="range" id="alarm-thr" min="4" max="10" step="0.1" value="7.5">
+        <b id="alarm-thr-val">7.5 bar</b>
+      </label>
+    </div>
+  </section>
+
+  <!-- Field I/O -->
+  <section class="card span-5" id="card-io">
+    <div class="card-head">
+      <div><span class="eyebrow">Terminal Block</span><h2>Field I/O</h2></div>
+      <span class="tag live">Live</span>
+    </div>
+    <div class="dio" id="dio-list"></div>
+    <p class="hint">Inputs are opto-isolated and read high from about 5.3 V. Outputs are isolated contacts, 100 mA max.</p>
+  </section>
+
+  <!-- Vision (v2) -->
+  <section class="card span-7 v2-only" id="card-vision">
+    <div class="card-head">
+      <div><span class="eyebrow">Edge AI · USB Camera</span><h2>Vision Safety Zone</h2></div>
+      <div class="head-right">
+        <span class="tag new">New in v2</span>
+        <span class="tag accel" id="accel-tag">NPU</span>
+      </div>
+    </div>
+    <div class="vision">
+      <div class="feed"><canvas id="feed" width="640" height="360"></canvas><span class="feed-badge" id="feed-badge">Zone Clear</span></div>
+      <div class="vision-side">
+        <div class="kpi"><span>People in Zone</span><b id="v-count">0</b></div>
+        <div class="kpi"><span>Inference</span><b id="v-ms">--<small> ms</small></b></div>
+        <div class="kpi"><span>Frame Rate</span><b id="v-fps">--<small> fps</small></b></div>
+        <div class="rule"><span class="eyebrow">Rule</span>Person in zone <em>→</em> L4 red <em>→</em> DO1 closed</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Events -->
+  <section class="card span-5 events-card" id="card-events">
+    <div class="card-head">
+      <div><span class="eyebrow">Activity</span><h2>Event Log</h2></div>
+    </div>
+    <ol class="events" id="event-list"></ol>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <span>Running on Torizon OS <b id="os-ver"></b> · Verdin iMX8M Plus on Zinnia Gateway</span>
+  <span>Served from the gateway · No cloud dependency for local view</span>
+</footer>
+
+<!-- Shown only with ?mock: runs the UI on generated data, without a gateway. -->
+<div class="proto" id="mock-bar" hidden>
+  <span>Mock data</span>
+  <button data-mock-version="1" class="on">v1</button><button data-mock-version="2">v2</button>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

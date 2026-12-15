@@ -1,0 +1,36 @@
+[project]
+name = "field-sim"
+version = "1.0.0"
+description = "Simulated pump station exposed over Modbus TCP"
+requires-python = ">=3.12"
+license = "MIT"
+# pymodbus 3.13+ replaces the datastore API used here on its way to 4.0.
+dependencies = ["pymodbus~=3.12.0"]
+
+[project.scripts]
+field-sim = "field_sim.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.8", "mypy>=1.13"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+
+# pymodbus ships only partial type hints.
+[[tool.mypy.overrides]]
+module = "field_sim.server"
+disallow_untyped_calls = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
