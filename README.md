@@ -5,6 +5,8 @@ running Torizon OS. The gateway has no display, so the application serves a
 dashboard that shows what the box is doing and lets you drive its hardware from
 a browser.
 
+![Zinnia Edge Console 2.0.0 with the camera view](docs/console-2.0.0.png)
+
 It is a demo application: small enough to read in one sitting, and structured
 the way a real gateway application would be.
 
